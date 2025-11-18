@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Spice & Hearth — Menu</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="header">
+    <h1>Spice & Hearth</h1>
+    <p class="welcome">Welcome! Browse our delicious menu below 🍽️</p>
+  </header>
+
+  <main class="container">
+    <div class="controls">
+      <button id="btn-full">View Full Menu</button>
+      <button id="btn-veg">View Vegetarian Options</button>
+      <button id="btn-cats">View Categories</button>
+    </div>
+
+    <div id="output" class="output">
+      <p class="hint">Click a button above to fetch menu data.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <small>Spice & Hearth • Freshly made daily</small>
+  </footer>
+
+<script>
+const elOutput = document.getElementById('output');
+
+function showError(err) {
+  elOutput.innerHTML = '<div class="error">Error: ' + String(err) + '</div>';
+}
+
+function currencyINR(n) {
+  // format price as ₹
+  return '₹' + Number(n).toLocaleString('en-IN');
+}
+
+/* Render full menu */
+function renderMenu(items) {
+  if (!items || items.length === 0) {
+    elOutput.innerHTML = '<p>No items found.</p>';
+    return;
+  }
+  const html = items.map(item => {
+    const vegBadge = item.isVegetarian ? '<span class="badge veg">Veg</span>' : '<span class="badge nonveg">Non-Veg</span>';
+    return `
+      <div class="card">
+        <div class="card-head">
+          <h3 class="item-name">${item.name}</h3>
+          <div class="meta">${vegBadge} <span class="cat">${item.category}</span></div>
+        </div>
+        <p class="desc">${item.description}</p>
+        <div class="price">${currencyINR(item.price)}</div>
+      </div>
+    `;
+  }).join('');
+  elOutput.innerHTML = html;
+}
+
+/* Render categories */
+function renderCategories(data) {
+  if (!data || !data.categories || data.categories.length === 0) {
+    elOutput.innerHTML = '<p>No categories found.</p>';
+    return;
+  }
+  const html = data.categories.map(c => `
+    <div class="cat-row">
+      <div class="cat-name">${c.name}</div>
+      <div class="cat-count">${c.itemCount} item${c.itemCount > 1 ? 's' : ''}</div>
+    </div>
+  `).join('');
+  elOutput.innerHTML = '<div class="cats">' + html + '</div>';
+}
+
+/* Fetch helpers */
+async function fetchJSON(path) {
+  try {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error('Network response was not ok: ' + res.status);
+    return await res.json();
+  } catch (err) {
+    throw err;
+  }
+}
+
+/* Button handlers */
+document.getElementById('btn-full').addEventListener('click', async () => {
+  elOutput.innerHTML = '<p class="loading">Loading full menu…</p>';
+  try {
+    const data = await fetchJSON('/menu');
+    renderMenu(data);
+  } catch (err) {
+    showError(err);
+  }
+});
+
+document.getElementById('btn-veg').addEventListener('click', async () => {
+  elOutput.innerHTML = '<p class="loading">Loading vegetarian options…</p>';
+  try {
+    const data = await fetchJSON('/menu/vegetarian');
+    renderMenu(data);
+  } catch (err) {
+    showError(err);
+  }
+});
+
+document.getElementById('btn-cats').addEventListener('click', async () => {
+  elOutput.innerHTML = '<p class="loading">Loading categories…</p>';
+  try {
+    const data = await fetchJSON('/menu/categories');
+    renderCategories(data);
+  } catch (err) {
+    showError(err);
+  }
+});
+</script>
+</body>
+</html>
